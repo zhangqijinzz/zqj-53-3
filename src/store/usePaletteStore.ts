@@ -4,6 +4,8 @@ import { normalizeHex, isValidHex } from '@/utils/colorUtils';
 
 export type ColorRole = 'primary' | 'secondary' | 'background' | 'text';
 
+export type SceneType = 'poster' | 'card' | 'chart';
+
 export const ROLE_LABEL: Record<ColorRole, string> = {
   primary: '主色',
   secondary: '辅色',
@@ -48,9 +50,13 @@ interface PaletteState {
   colors: Record<ColorRole, string>;
   activeColorRole: ColorRole;
   currentVision: VisionType;
+  zoomScene: SceneType | null;
+  zoomVision: VisionType;
   setColor: (role: ColorRole, hex: string) => void;
   setActiveRole: (role: ColorRole) => void;
   setVision: (v: VisionType) => void;
+  setZoomScene: (s: SceneType | null) => void;
+  setZoomVision: (v: VisionType) => void;
   reset: () => void;
   randomize: () => void;
 }
@@ -67,6 +73,8 @@ export const usePaletteStore = create<PaletteState>((set, get) => ({
   colors: loadFromStorage(),
   activeColorRole: 'primary',
   currentVision: 'normal',
+  zoomScene: null,
+  zoomVision: 'normal',
 
   setColor: (role, hex) => {
     if (!isValidHex(hex)) return;
@@ -78,6 +86,10 @@ export const usePaletteStore = create<PaletteState>((set, get) => ({
   setActiveRole: (role) => set({ activeColorRole: role }),
 
   setVision: (v) => set({ currentVision: v }),
+
+  setZoomScene: (s) => set({ zoomScene: s, zoomVision: s ? get().currentVision : 'normal' }),
+
+  setZoomVision: (v) => set({ zoomVision: v }),
 
   reset: () => {
     persist(DEFAULT_COLORS);

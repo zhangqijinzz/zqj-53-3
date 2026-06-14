@@ -1,4 +1,4 @@
-import { hexToRgb, rgbToHex, rgbToLms, lmsToRgb, clamp01, RGB, LMS } from './colorUtils';
+import { hexToRgb, rgbToHex, rgbToLms, lmsToRgb, clamp01, RGB, LMS, colorDistanceCIE76 } from './colorUtils';
 
 export type VisionType =
   | 'normal'
@@ -105,4 +105,35 @@ export const rgbToCssString = (rgb: RGB, alpha = 1): string => {
 export const hexToCss = (hex: string, alpha = 1): string => {
   const rgb = hexToRgb(hex);
   return rgbToCssString(rgb, alpha);
+};
+
+export const MINIMAL_DIFF_THRESHOLD = 15;
+
+export const computePaletteColorDiff = (
+  colors: Record<string, string>,
+  vision: VisionType
+): { maxDiff: number; avgDiff: number } => {
+  if (vision === 'normal') return { maxDiff: 0, avgDiff: 0 };
+  let maxDiff = 0;
+  let totalDiff = 0;
+  let count = 0;
+  for (const key of Object.keys(colors)) {
+    const original = colors[key];
+    const simulated = simulateColor(original, vision);
+    const diff = colorDistanceCIE76(original, simulated);
+    if (diff > maxDiff) maxDiff = diff;
+    totalDiff += diff;
+    count++;
+  }
+  return { maxDiff, avgDiff: count > 0 ? totalDiff / count : 0 };
+};
+
+export const isColorDiffMinimal = (
+  colors: Record<string, string>,
+  vision: VisionType,
+  threshold = MINIMAL_DIFF_THRESHOLD
+): boolean => {
+  if (vision === 'normal') return true;
+  const { maxDiff } = computePaletteColorDiff(colors, vision);
+  return maxDiff < threshold;
 };
